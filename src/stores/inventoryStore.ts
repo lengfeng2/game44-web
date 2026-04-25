@@ -31,7 +31,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       id: 'lettuce',
       name: '生菜',
       price: 1,
-      unlockLevel: 3,
+      unlockLevel: 4,
       icon: '🥬'
     },
     {
