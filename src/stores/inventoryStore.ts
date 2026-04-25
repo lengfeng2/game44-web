@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { useGameStore } from './gameStore'
 import type { Ingredient, Equipment } from '../types'
 
 export const useInventoryStore = defineStore('inventory', () => {
@@ -87,21 +88,35 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   // 获取最高已完成关卡
   const getMaxCompletedLevel = (): number => {
-    // 这里应该从游戏状态中获取，暂时返回5（全部解锁）
-    return 5
+    try {
+      const gameStore = useGameStore()
+      const completedLevels = gameStore.levels.filter(l => l.completed)
+      if (completedLevels.length === 0) return 1
+      return Math.max(...completedLevels.map(l => l.level))
+    } catch {
+      return 1
+    }
   }
 
   // 检查食材是否解锁
-  const isIngredientUnlocked = (ingredientId: string): boolean => {
+  const isIngredientUnlocked = (ingredientId: string, currentLevel: number = 1): boolean => {
     const ingredient = ingredients.value.find(i => i.id === ingredientId)
     if (!ingredient) return false
-    return ingredient.unlockLevel <= getMaxCompletedLevel()
+    // 食材在当前关卡或之前解锁
+    return ingredient.unlockLevel <= currentLevel
   }
 
   // 获取设备等级
   const getEquipmentLevel = (equipmentId: string): number => {
     const eq = equipment.value.find(e => e.id === equipmentId)
     return eq?.level || 1
+  }
+
+  // 获取升级费用
+  const getUpgradeCost = (equipmentId: string): number => {
+    const eq = equipment.value.find(e => e.id === equipmentId)
+    if (!eq || eq.level >= eq.maxLevel) return -1
+    return eq.upgradeCost[eq.level]
   }
 
   // 升级设备
@@ -134,12 +149,14 @@ export const useInventoryStore = defineStore('inventory', () => {
     return false
   }
 
-  // 重置库存（关卡开始时）
+  // 重置库存（只在游戏完全重置时调用）
   const resetInventory = () => {
-    // 重置设备等级为初始状态
+    // 注意：设备等级和金币应该在游戏会话中保持
+    // 只有在完全重置游戏时才调用此函数
     equipment.value.forEach(eq => {
       eq.level = 1
     })
+    coins.value = 100
   }
 
   return {
@@ -152,6 +169,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     // 方法
     isIngredientUnlocked,
     getEquipmentLevel,
+    getUpgradeCost,
     upgradeEquipment,
     addCoins,
     spendCoins,

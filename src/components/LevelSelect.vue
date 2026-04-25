@@ -54,8 +54,8 @@
       </div>
     </div>
 
-    <div class="equipment-section" v-if="unlockedLevels > 1">
-      <h2 class="section-title">设备升级</h2>
+    <div class="equipment-section">
+      <h2 class="section-title">🔧 设备升级</h2>
       <div class="equipment-grid">
         <div 
           v-for="eq in inventoryStore.equipment" 
@@ -74,14 +74,18 @@
                 :style="{ width: (eq.level / eq.maxLevel) * 100 + '%' }"
               ></div>
             </div>
+            <div class="upgrade-effect" v-if="eq.level > 1">
+              效率: +{{ (eq.level - 1) * (eq.id === 'pan' ? 20 : eq.id === 'spatula' ? 25 : 15) }}%
+            </div>
           </div>
           <button 
             class="upgrade-button"
-            :disabled="eq.level >= eq.maxLevel || inventoryStore.coins < getUpgradeCost(eq)"
+            :disabled="eq.level >= eq.maxLevel || inventoryStore.coins < inventoryStore.getUpgradeCost(eq.id)"
             @click="upgradeEquipment(eq.id)"
           >
             <span v-if="eq.level >= eq.maxLevel">已满级</span>
-            <span v-else>💰 {{ getUpgradeCost(eq) }}</span>
+            <span v-else-if="inventoryStore.getUpgradeCost(eq.id) < 0">已满级</span>
+            <span v-else>💰 {{ inventoryStore.getUpgradeCost(eq.id) }}</span>
           </button>
         </div>
       </div>
@@ -89,6 +93,9 @@
         <span class="coins-icon">💰</span>
         <span class="coins-value">{{ inventoryStore.coins }}</span>
         <span class="coins-label">金币</span>
+      </div>
+      <div class="tips-text">
+        💡 提示：完成关卡获得金币，升级设备提高制作速度！
       </div>
     </div>
   </div>
@@ -425,5 +432,22 @@ const upgradeEquipment = (equipmentId: string) => {
 
 .coins-label {
   color: #666;
+}
+
+.upgrade-effect {
+  font-size: 0.8rem;
+  color: #4CAF50;
+  margin-top: 5px;
+  font-weight: bold;
+}
+
+.tips-text {
+  text-align: center;
+  color: #666;
+  font-size: 0.9rem;
+  margin-top: 10px;
+  padding: 10px;
+  background: rgba(102, 126, 234, 0.1);
+  border-radius: 8px;
 }
 </style>
